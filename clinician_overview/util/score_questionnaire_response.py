@@ -13,9 +13,10 @@ from clinician_overview.scoring.pcl5_types import Pcl5Form, Pcl5Question, Pcl5Re
 from initial_screening.models import ResponseItem, AnswerOption
 from typing import Callable,  cast
 import clinician_overview.scoring as scoring
+from django.db.models import QuerySet
 
 def build_response_form[TResponse, TQuestion](
-    response_items: BaseManager[ResponseItem],
+    response_items: QuerySet[ResponseItem],
     question_indices: range,
     response_mapper: Callable[[int], TResponse],
     question_cast: Callable[[int], TQuestion],
@@ -33,7 +34,7 @@ def build_response_form[TResponse, TQuestion](
 
     return response_form
 
-def score_questionnaire_response(responseItems: BaseManager[ResponseItem], questionnaire_title: str) -> ItqDichotomousScore | DesTScore | Pcl5Score | Dass21Score | GSEScore | None:
+def score_questionnaire_response(responseItems: QuerySet[ResponseItem], questionnaire_title: str) -> ItqDichotomousScore | DesTScore | Pcl5Score | Dass21Score | GSEScore | None:
     if "DES-T" in questionnaire_title:
         destResponseForm: DesTForm = build_response_form(
         responseItems,

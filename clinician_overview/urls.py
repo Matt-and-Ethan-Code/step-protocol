@@ -25,6 +25,6 @@ urlpatterns = [
   path('revoke-access', revoke_access),
   path('extend-access', extend_access),
   path('<str:client_id>', client_responses_page),
-  path('print-questionnaire-response/<str:client_id>/<str:questionnaire_response_id>', print_questionnaire_response, name='print_questionnaire_response'),
+  path('print-questionnaire-response/<str:client_id>/', print_questionnaire_response, name='print_questionnaire_response'),
   path('answers-table/<str:client_id>/<str:questionnaire_response_id>', client_responses_page, name='answers-table'),
 ]

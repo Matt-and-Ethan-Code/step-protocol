@@ -11,7 +11,7 @@
     flex-direction: row;
 }
 
-#download-link {
+.download-link {
     color: white;
     background-color: var(--orangey);
     padding: 8px 16px;
@@ -20,7 +20,12 @@
 }
 
 @media print {
-    #download-link {
+    .title-and-download-container, body {
+        display: block !important;
+    }
+
+
+    .download-link {
         display: none;
     }
 
