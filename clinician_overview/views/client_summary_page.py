@@ -1,5 +1,6 @@
+from django.db.models.functions import Coalesce
 from django.db.models.manager import BaseManager
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, Http404
 from django.shortcuts import render
 from typing import Any, TypedDict, cast
 from datetime import datetime
@@ -19,6 +20,8 @@ from initial_screening.models import QuestionnaireResponse, FormMembership, Resp
 from step_solo.models import SoloResponse
 import calendar
 from django.contrib.auth.decorators import login_required
+from clinician_overview.util.print import render_to_pdf
+
 
 import clinician_overview.util.get_client_information as get_client_information
 from clinician_overview.util.get_client_information import ViewClientInfo
@@ -29,6 +32,32 @@ class SubmissionSummary(TypedDict):
     submission_date: datetime 
     results: str
     scheduled_deletion: datetime
+
+@clinician_required
+@login_required
+def print_client_summary(request: HttpRequest) -> HttpResponse:
+  try:
+      ids = list(dict.fromkeys(int(i) for i in request.GET.getlist("id")))  # dedupe, keep order
+  except ValueError:
+      return HttpResponseBadRequest("Invalid client id")
+  if not ids:
+      return HttpResponseBadRequest("No clients selected")
+
+  
+  by_id = Client.objects.in_bulk(ids)
+  if len(by_id) != len(ids):
+      raise Http404("One or more questionnaire responses not found")
+  clients:list[Client] = [by_id[i] for i in ids]  # preserve requested order
+
+  print("clients: ", clients)
+
+  context = make_multi_client_context(clients)
+  print("context: ", context)
+  wrapped_context = {"clients": context}
+  #response = render_to_pdf(request, 'clinician_overview/client_responses_table.html', context=wrapped_context, filename=f"{0+1}.pdf")
+
+  response = render(request, 'clinician_overview/client_print_summary.html', context=wrapped_context)
+  return response
 
 @clinician_required
 @login_required
@@ -142,3 +171,168 @@ def make_context(client: Client, access_grant: AccessGrant | None) -> dict[str, 
       'submissions': [], 
       'form_submissions_filter_options': []
     }
+
+def make_print_context(client: Client) -> dict[str, Any]:
+  try:
+    client_basic_information: ViewClientInfo = get_client_information.get_client_information(client)
+
+    latest_itq = QuestionnaireResponse.objects.filter(user_identifier = client, questionnaire=2).order_by("-submitted_at").first()
+    itq_diagnosis = "N/A"
+    if latest_itq:
+      itq_score = score_questionnaire_response(ResponseItem.objects.filter(response=latest_itq), latest_itq.questionnaire.name)
+      if itq_score and  isinstance(itq_score, ItqDichotomousScore):
+        itq_diagnosis = itq_score.diagnosis
+
+    latest_dest = QuestionnaireResponse.objects.filter(user_identifier = client, questionnaire=1).order_by("-submitted_at").first()
+    dest_value = "N/A"
+    if latest_dest:
+      dest_score = score_questionnaire_response(ResponseItem.objects.filter(response=latest_dest), latest_dest.questionnaire.name)
+      if dest_score and isinstance(dest_score, DesTScore):
+        dest_value = str(dest_score.score)
+
+    latest_pre_pcl5 = QuestionnaireResponse.objects.filter(user_identifier = client, questionnaire=4, form=3).order_by("-submitted_at").first()
+    pre_pcl5_value = "N/A"
+    pre_pcl5_text = "N/A"
+    if latest_pre_pcl5:
+      pre_pcl5_score = score_questionnaire_response(ResponseItem.objects.filter(response=latest_pre_pcl5), latest_pre_pcl5.questionnaire.name)
+      if pre_pcl5_score and isinstance(pre_pcl5_score, Pcl5Score):
+        pre_pcl5_value = str(pre_pcl5_score.score)
+        pre_pcl5_text = "Scores are below the clinically significant threshold." if not pre_pcl5_score.ptsd_indicated else "Scores are above the clinically significant threshold."
+
+    latest_pre_gse = QuestionnaireResponse.objects.filter(user_identifier = client, questionnaire=6, form=3).order_by("-submitted_at").first()
+    pre_gse_value = "N/A"
+    pre_gse_text = "No interpretation"
+    if latest_pre_gse:
+      pre_gse_score = score_questionnaire_response(ResponseItem.objects.filter(response=latest_pre_gse), latest_pre_gse.questionnaire.name)
+      if pre_gse_score and isinstance(pre_gse_score, GSEScore):
+        pre_gse_value = str(pre_gse_score.score)
+
+    latest_pre_dass21 = QuestionnaireResponse.objects.filter(user_identifier = client, questionnaire=5, form=3).order_by("-submitted_at").first()
+    pre_dass21_value = "N/A"
+    pre_dass21_text = "No interpretation"
+    pre_dass21_depression = "N/A"
+    pre_dass21_depression_text = "N/A"
+    pre_dass21_anxiety = "N/A"
+    pre_dass21_anxiety_text = "N/A"
+    pre_dass21_stress = "N/A"
+    pre_dass21_stress_text = "N/A"
+    if latest_pre_dass21:
+      pre_dass21_score = score_questionnaire_response(ResponseItem.objects.filter(response=latest_pre_dass21), latest_pre_dass21.questionnaire.name)
+      if pre_dass21_score and isinstance(pre_dass21_score, Dass21Score):
+        pre_dass21_value = str(pre_dass21_score.total)
+        pre_dass21_anxiety = str(pre_dass21_score.anxiety)
+        pre_dass21_depression = str(pre_dass21_score.depression)
+        pre_dass21_stress = str(pre_dass21_score.stress)
+
+        pre_dass21_anxiety_text = pre_dass21_score.anxiety_severity
+        pre_dass21_depression_text = pre_dass21_score.depression_severity
+        pre_dass21_stress_text = pre_dass21_score.stress_severity
+
+    latest_post_pcl5 = QuestionnaireResponse.objects.filter(user_identifier = client, questionnaire=4, form=4).order_by("-submitted_at").first()
+    post_pcl5_value = "N/A"
+    post_pcl5_text = "N/A"
+    if latest_post_pcl5:
+      post_pcl5_score = score_questionnaire_response(ResponseItem.objects.filter(response=latest_post_pcl5), latest_post_pcl5.questionnaire.name)
+      if post_pcl5_score and isinstance(post_pcl5_score, Pcl5Score):
+        post_pcl5_value = str(post_pcl5_score.score)
+        post_pcl5_text = "Scores are below the clinically significant threshold." if not post_pcl5_score.ptsd_indicated else "Scores are above the clinically significant threshold."
+
+    latest_post_gse = QuestionnaireResponse.objects.filter(user_identifier = client, questionnaire=6, form=4).order_by("-submitted_at").first()
+    post_gse_value = "N/A"
+    post_gse_text = "No interpretation"
+    if latest_post_gse: 
+      post_gse_score = score_questionnaire_response(ResponseItem.objects.filter(response=latest_post_gse), latest_post_gse.questionnaire.name)
+      if post_gse_score and isinstance(post_gse_score, GSEScore):
+        post_gse_value = str(post_gse_score.score)
+
+    
+    latest_post_dass21 = QuestionnaireResponse.objects.filter(user_identifier = client, questionnaire=5, form=4).order_by("-submitted_at").first()
+    post_dass21_value = "N/A"
+    post_dass21_text = "No interpretation"
+    post_dass21_depression = "N/A"
+    post_dass21_depression_text = "N/A"
+    post_dass21_anxiety = "N/A"
+    post_dass21_anxiety_text = "N/A"
+    post_dass21_stress = "N/A"
+    post_dass21_stress_text = "N/A"
+    if latest_post_dass21:
+      post_dass21_score = score_questionnaire_response(ResponseItem.objects.filter(response=latest_post_dass21), latest_post_dass21.questionnaire.name)
+      if post_dass21_score and isinstance(post_dass21_score, Dass21Score):
+        post_dass21_value = str(post_dass21_score.total)
+        post_dass21_anxiety = str(post_dass21_score.anxiety)
+        post_dass21_depression = str(post_dass21_score.depression)
+        post_dass21_stress = str(post_dass21_score.stress)
+
+        post_dass21_anxiety_text = post_dass21_score.anxiety_severity
+        post_dass21_depression_text = post_dass21_score.depression_severity
+        post_dass21_stress_text = post_dass21_score.stress_severity
+
+
+    return {
+        'client_id': client.client_id, 
+        "itq_text": itq_diagnosis,
+        "dest_value": dest_value,
+        "pre_pcl5_value": pre_pcl5_value, 
+        "pre_pcl5_text": pre_pcl5_text, 
+        "pre_gse_value": pre_gse_value, 
+        "pre_gse_text": pre_gse_text, 
+        "pre_dass21_value": pre_dass21_value, 
+        "pre_dass21_text": pre_dass21_text, 
+        "pre_depression_value": pre_dass21_depression, 
+        "pre_depression_text": pre_dass21_depression_text, 
+        "pre_anxiety_value": pre_dass21_anxiety, 
+        "pre_anxiety_text": pre_dass21_anxiety_text, 
+        "pre_stress_value": pre_dass21_stress, 
+        "pre_stress_text": pre_dass21_stress_text,
+        "post_pcl5_value": post_pcl5_value, 
+        "post_pcl5_text": post_pcl5_text, 
+        "post_gse_value": post_gse_value, 
+        "post_gse_text": post_gse_text, 
+        "post_dass21_value": post_dass21_value, 
+        "post_dass21_text": post_dass21_text, 
+        "post_depression_value": post_dass21_depression, 
+        "post_depression_text": post_dass21_depression_text, 
+        "post_anxiety_value": post_dass21_anxiety, 
+        "post_anxiety_text": post_dass21_anxiety_text, 
+        "post_stress_value": post_dass21_stress, 
+        "post_stress_text": post_dass21_stress_text
+      }
+  except Client.DoesNotExist:
+    return {
+      'client_id': "", 
+      "itq_text": "",
+      "dest_value": "",
+      "pre_pcl5_value": "", 
+      "pre_pcl5_text": "", 
+      "pre_gse_value": "", 
+      "pre_gse_text": "", 
+      "pre_dass21_value": "", 
+      "pre_dass21_text": "", 
+      "pre_depression_value": "", 
+      "pre_depression_text": "", 
+      "pre_anxiety_value": "", 
+      "pre_anxiety_text": "", 
+      "pre_stress_value": "", 
+      "pre_stress_text": "",
+      "post_pcl5_value": "", 
+      "post_pcl5_text": "", 
+      "post_gse_value": "", 
+      "post_gse_text": "", 
+      "post_dass21_value": "", 
+      "post_dass21_text": "", 
+      "post_depression_value": "", 
+      "post_depression_text": "", 
+      "post_anxiety_value": "", 
+      "post_anxiety_text": "", 
+      "post_stress_value": "", 
+      "post_stress_text": ""
+    }
+
+
+def make_multi_client_context(clients: list[Client]) -> list[dict[str, Any]]:
+  result = []
+  for client in clients:
+    this_client_summary = make_print_context(client)
+    result.append(this_client_summary)
+
+  return result

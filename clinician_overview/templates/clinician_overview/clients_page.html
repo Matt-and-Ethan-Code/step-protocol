@@ -43,12 +43,12 @@
               </div>
           </div>
 
-          <div class="centered-flex-container clickable-div" onclick="downloadRowsListener()">
+          <!-- <div class="centered-flex-container clickable-div" onclick="downloadRowsListener()">
               <span class="material-symbols-outlined material-tags-control-badge">
                   file_export
               </span>
               Export
-          </div>
+          </div> -->
       </div>
 
 
@@ -177,4 +177,41 @@
 
   </div>
 </div>
+<script>
+  const downloadRowsListener = () => {
+    // parse the client identifier from the URL
+    const urlSections = window.location.pathname.split('/');
+    // the client identifier will be the last section of the url path -- extract it
+    const clientIdentifier = urlSections[urlSections.length - 1];
+
+    const headerRow = document.querySelector('#selectable-table .etable-header-row');
+    // get the text of each header, filtering out empty header (the column containing checkboxes)
+    const headers = Array.from(headerRow.querySelectorAll('th.data-cell')).map((el) => el.textContent)
+
+    // find the rows in the table that have a checked checkbox in them
+    const selectedRows = Array.from(document.querySelectorAll('#selectable-table .etable-row:has(input:checked)')).map((el) => el.dataset.id);
+    const allRows = Array.from(document.querySelectorAll('#selectable-table .etable-row')).map((el) => el.dataset.id);
+
+    // if the user didn't select anything, export all rows
+    const exportedRows = selectedRows.length === 0 ? allRows : selectedRows;
+    const params = new URLSearchParams();
+    for (const row of exportedRows) {
+        params.append('id', row);
+    }
+
+    if (!params.has('id')) {
+        alert('No responses to download.');
+        return;
+    }
+
+    console.log("exported rows: ", exportedRows);
+    window.location.href = `{% url 'print_client' %}?${params}`;
+
+    // the browser downloads the PDF because the view sets Content-Disposition: attachment
+    //window.location.href = `{% url 'print_questionnaire_response' client_id=3 %}?${params}`;
+};
+
+</script>
+
+
 {% endblock %}

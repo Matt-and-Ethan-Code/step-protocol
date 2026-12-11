@@ -1,0 +1,106 @@
+{% load tz %}
+{% load static %}
+
+{% block content %}
+    {% for client in clients %}
+        <div>
+            <div class="etable-container">
+                <table class="etable">
+                    <tbody>
+                        <tr>
+                            <td>Client ID</td> 
+                            <td>{{client.client_id}}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Screening</h3>
+            <div class="etable-container">
+                <table class="etable">
+                    <tbody>
+                        <tr class="etable-row">
+                            <td>ITQ</td>
+                            <td>
+                                {{client.itq_text}}
+                            </td>
+                        </tr>
+                        <tr class="etable-row">
+                            <td>DES-T</td>
+                            <td>{{client.dest_value}}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Pre-Post Data</h3>
+            <div class="etable-container">
+                <table class="etable">
+                    <thead>
+                        <th>Measure</th>
+                        <th>Pre-Group Scores</th>
+                        <th>Interpretation</th>
+                        <th></th>
+                        <th>Post-Group Scores</th>
+                        <th>Interpretation</th>
+                    </thead>
+                    <tbody>
+                        <tr class="etable-row">
+                            <td>PCL-5</td>
+                            <td>{{client.pre_pcl5_value}}</td>
+                            <td>{{client.pre_pcl5_text}}</td>
+                            <td></td>
+                            <td>{{client.post_pcl5_value}}</td>
+                            <td>{{client.post_pcl5_text}}</td>
+                        </tr>
+                        <tr class="etable-row">
+                            <td>GSE</td>
+                            <td>{{client.pre_gse_value}}</td>
+                            <td>{{client.pre_gse_text}}</td>
+                            <td></td>
+                            <td>{{client.post_gse_value}}</td>
+                            <td>{{client.post_gse_text}}</td>
+                        </tr>
+                        <tr class="etable-row">
+                            <td>DASS-21 Total</td>
+                            <td>{{client.pre_dass21_value}}</td>
+                            <td>{{client.pre_dass21_text}}</td>
+                            <td></td>
+                            <td>{{client.post_dass21_value}}</td>
+                            <td>{{client.post_dass21_text}}</td>
+                        </tr>
+                        <tr class="etable-row">
+                            <td>Depression Total</td>
+                            <td>{{client.pre_depression_value}}</td>
+                            <td>{{client.pre_depression_text}}</td>
+                            <td></td>
+                            <td>{{client.post_depression_value}}</td>
+                            <td>{{client.post_depression_text}}</td>
+                        </tr>
+                        <tr class="etable-row">
+                            <td>Anxiety Total</td>
+                            <td>{{client.pre_anxiety_value}}</td>
+                            <td>{{client.pre_anxiety_text}}</td>
+                            <td></td>
+                            <td>{{client.post_anxiety_value}}</td>
+                            <td>{{client.post_anxiety_text}}</td>
+                        </tr>
+                        <tr class="etable-row">
+                            <td>Stress Total</td>
+                            <td>{{client.pre_stress_value}}</td>
+                            <td>{{client.pre_stress_text}}</td>
+                            <td></td>
+                            <td>{{client.post_stress_value}}</td>
+                            <td>{{client.post_stress_text}}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>      
+            
+            <h3>Feedback Form</h3>
+
+        </div>
+
+    {% endfor %}
+
+{% endblock %}
