@@ -129,17 +129,6 @@ step_together_modules:list[ST_MODULE_CONTAINER] = [
         ]
     ), 
     ST_MODULE_CONTAINER(
-        title="STEP Together Manual", 
-        modules=[
-            ST_MODULE(
-                title = "Manual", 
-                img_url = "step_together/images/step-together-manual-thumbnail.jpeg", 
-                description = "Please review the manual carefully before you begin planning your first STEP Together group. It ...", 
-                page_url="/clinician/resources"
-            )
-        ]
-    ), 
-    ST_MODULE_CONTAINER(
         title="Before the Group", 
         modules=[
             ST_MODULE(

@@ -15,8 +15,6 @@ def client_responses_page(request: HttpRequest, client_id: str) -> HttpResponse:
   user = cast(User, request.user)
   if not user_is_clinician(user):
     return not_clinician(request)
-  
-
   context: dict[str, Any] = overview_page_context(client_id, client_responses(client_id))
 
   return render(request, "clinician_overview/client_responses_page.html", context=context)
@@ -33,6 +31,7 @@ def user_is_clinician(user_email: User):
   return user_email in clincian_emails
 
 def client_responses(client_id: str) -> list[QuestionnaireResponse]:
+  print("client id: ", client_id)
   questionnaire_responses_for_user = QuestionnaireResponse.objects.filter(user_identifier=client_id).order_by('-submitted_at').all()
   return list(questionnaire_responses_for_user)
 
