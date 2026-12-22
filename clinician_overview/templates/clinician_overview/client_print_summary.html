@@ -1,106 +1,179 @@
+
 {% load tz %}
 {% load static %}
 
-{% block content %}
-    {% for client in clients %}
-        <div>
-            <div class="etable-container">
-                <table class="etable">
-                    <tbody>
-                        <tr>
-                            <td>Client ID</td> 
-                            <td>{{client.client_id}}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+<body >
 
-            <h3>Screening</h3>
-            <div class="etable-container">
-                <table class="etable">
-                    <tbody>
-                        <tr class="etable-row">
-                            <td>ITQ</td>
-                            <td>
-                                {{client.itq_text}}
-                            </td>
-                        </tr>
-                        <tr class="etable-row">
-                            <td>DES-T</td>
-                            <td>{{client.dest_value}}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <h3>Pre-Post Data</h3>
-            <div class="etable-container">
-                <table class="etable">
-                    <thead>
-                        <th>Measure</th>
-                        <th>Pre-Group Scores</th>
-                        <th>Interpretation</th>
-                        <th></th>
-                        <th>Post-Group Scores</th>
-                        <th>Interpretation</th>
-                    </thead>
-                    <tbody>
-                        <tr class="etable-row">
-                            <td>PCL-5</td>
-                            <td>{{client.pre_pcl5_value}}</td>
-                            <td>{{client.pre_pcl5_text}}</td>
-                            <td></td>
-                            <td>{{client.post_pcl5_value}}</td>
-                            <td>{{client.post_pcl5_text}}</td>
-                        </tr>
-                        <tr class="etable-row">
-                            <td>GSE</td>
-                            <td>{{client.pre_gse_value}}</td>
-                            <td>{{client.pre_gse_text}}</td>
-                            <td></td>
-                            <td>{{client.post_gse_value}}</td>
-                            <td>{{client.post_gse_text}}</td>
-                        </tr>
-                        <tr class="etable-row">
-                            <td>DASS-21 Total</td>
-                            <td>{{client.pre_dass21_value}}</td>
-                            <td>{{client.pre_dass21_text}}</td>
-                            <td></td>
-                            <td>{{client.post_dass21_value}}</td>
-                            <td>{{client.post_dass21_text}}</td>
-                        </tr>
-                        <tr class="etable-row">
-                            <td>Depression Total</td>
-                            <td>{{client.pre_depression_value}}</td>
-                            <td>{{client.pre_depression_text}}</td>
-                            <td></td>
-                            <td>{{client.post_depression_value}}</td>
-                            <td>{{client.post_depression_text}}</td>
-                        </tr>
-                        <tr class="etable-row">
-                            <td>Anxiety Total</td>
-                            <td>{{client.pre_anxiety_value}}</td>
-                            <td>{{client.pre_anxiety_text}}</td>
-                            <td></td>
-                            <td>{{client.post_anxiety_value}}</td>
-                            <td>{{client.post_anxiety_text}}</td>
-                        </tr>
-                        <tr class="etable-row">
-                            <td>Stress Total</td>
-                            <td>{{client.pre_stress_value}}</td>
-                            <td>{{client.pre_stress_text}}</td>
-                            <td></td>
-                            <td>{{client.post_stress_value}}</td>
-                            <td>{{client.post_stress_text}}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>      
-            
-            <h3>Feedback Form</h3>
-
+{% for client in clients %}
+    <div>
+        <div class="etable-container">
+            <table cellspacing="0" class="client-info-table">
+                <tbody>
+                    <tr>
+                        <td class="label-cell"><span>Client ID</span></td> 
+                        <td>{{client.client_id}}</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
-    {% endfor %}
+        <div class="etable-container">
+            <table cellspacing="0" class="full-width-table">
+                <thead>
+                    <th class="result-section-header" colspan=2>Screening</th>
+                </thead>
+                <tbody>
+                    <tr class="etable-row">
+                        <td class="label-cell">ITQ</td>
+                        <td>
+                            {{client.itq_text|capfirst}}
+                        </td>
+                    </tr>
+                    <tr class="etable-row">
+                        <td class="label-cell">DES-T</td>
+                        <td>{{client.dest_value|capfirst}}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
-{% endblock %}
+        <div class="etable-container">
+            <table cellspacing="0" class="full-width-table">
+                <thead>
+                    <th class="result-section-header" colspan="6">
+                        Pre-Post Data
+                    </th>
+                </thead>
+                <thead>
+                    <th>Measure</th>
+                    <th>Pre-Group Scores</th>
+                    <th>Interpretation</th>
+                    <th class="placeholder-column top-placeholder-cell"></th>
+                    <th>Post-Group Scores</th>
+                    <th>Interpretation</th>
+                </thead>
+                <tbody>
+                    <tr class="etable-row">
+                        <td class="label-cell">PCL-5</td>
+                        <td>{{client.pre_pcl5_value}}</td>
+                        <td>{{client.pre_pcl5_text|capfirst}}</td>
+                        <td class="placeholder-column"></td>
+                        <td>{{client.post_pcl5_value}}</td>
+                        <td>{{client.post_pcl5_text|capfirst}}</td>
+                    </tr>
+                    <tr class="etable-row">
+                        <td class="label-cell">GSE</td>
+                        <td>{{client.pre_gse_value}}</td>
+                        <td>{{client.pre_gse_text|capfirst}}</td>
+                        <td class="placeholder-column"></td>
+                        <td>{{client.post_gse_value}}</td>
+                        <td>{{client.post_gse_text|capfirst}}</td>
+                    </tr>
+                    <tr class="etable-row">
+                        <td class="label-cell">DASS-21 Total</td>
+                        <td>{{client.pre_dass21_value}}</td>
+                        <td>{{client.pre_dass21_text|capfirst}}</td>
+                        <td class="placeholder-column"></td>
+                        <td>{{client.post_dass21_value}}</td>
+                        <td>{{client.post_dass21_text|capfirst}}</td>
+                    </tr>
+                    <tr class="etable-row">
+                        <td class="label-cell">Depression Total</td>
+                        <td>{{client.pre_depression_value}}</td>
+                        <td>{{client.pre_depression_text|capfirst}}</td>
+                        <td class="placeholder-column"></td>
+                        <td>{{client.post_depression_value}}</td>
+                        <td>{{client.post_depression_text|capfirst}}</td>
+                    </tr>
+                    <tr class="etable-row">
+                        <td class="label-cell">Anxiety Total</td>
+                        <td>{{client.pre_anxiety_value}}</td>
+                        <td>{{client.pre_anxiety_text|capfirst}}</td>
+                        <td class="placeholder-column"></td>
+                        <td>{{client.post_anxiety_value}}</td>
+                        <td>{{client.post_anxiety_text|capfirst}}</td>
+                    </tr>
+                    <tr class="etable-row">
+                        <td class="label-cell">Stress Total</td>
+                        <td>{{client.pre_stress_value}}</td>
+                        <td>{{client.pre_stress_text|capfirst}}</td>
+                        <td class="placeholder-column bottom-placeholder-cell"></td>
+                        <td>{{client.post_stress_value}}</td>
+                        <td>{{client.post_stress_text|capfirst}}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>      
+        
+        {% if client.feedback_response_items|length > 0 %}
+            <div class="etable-container">
+                <table cellspacing="0" class="full-width-table">
+                    <thead>
+                        <th class="result-section-header" colspan=2>Feedback Form</th>
+                    </thead>
+                    <tbody>
+
+                        {% for feedback in client.feedback_response_items %}
+                        <tr>
+                            <td class="label-cell"><span>{{feedback.question}}</span></td> 
+                            <td>{{feedback.answer}}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+    </div>
+{% if not forloop.last %}<pdf:nextpage></pdf:nextpage>{% endif %}
+{% endfor %}
+</body>
+
+<style>
+
+    .result-section-header {
+        background-color: rgba(80, 130, 138, 0.60);
+    }
+
+    table {
+        display: table;
+        margin-top: 2rem;
+    }
+
+    td, th {
+        border: 1px solid black;
+        padding: 0.5rem;
+    }
+
+    .full-width-table {
+        width: 100%;
+    }
+
+    .client-info-table {
+        min-width: 40%;
+    }
+
+    .label-cell {
+        background-color: rgba(80, 130, 138, 0.35);
+        /* min-width: fit-content; */
+        min-width: 15%;
+        width: 15%;
+    }
+
+    .placeholder-column {
+        width: 5%;
+        background-color: #d5d5d5;
+    }
+
+    .placeholder-column.top-placeholder-cell {
+        border-bottom: none;
+    }
+
+    .placeholder-column.bottom-placeholder-cell {
+        border-top: none;
+    }
+
+    .placeholder-column:not(.bottom-placeholder-cell):not(.top-placeholder-cell) {
+        border: none;
+    }
+</style>

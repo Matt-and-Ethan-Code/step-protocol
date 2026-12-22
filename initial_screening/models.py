@@ -134,6 +134,8 @@ class Question(models.Model):
     order = models.PositiveBigIntegerField(default=0)
     is_required = models.BooleanField(default=False)
     image_url = models.TextField(blank=True, null=True, help_text="Optional URL for an image to display with the question.")
+    is_provider_question = models.BooleanField(default=False)
+    is_client_id_question = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['order']

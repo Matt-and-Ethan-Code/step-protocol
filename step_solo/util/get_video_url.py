@@ -89,7 +89,6 @@ object_key_from_video_name: dict[VideoName, str] = {
 }
 
 def is_video_name(name: str) -> TypeIs[VideoName]:
-    print("testing: ", get_args(VideoName.__value__))
     return name in get_args(VideoName.__value__)
 
 

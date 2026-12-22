@@ -117,7 +117,9 @@ def questionnaire_view(request: HttpRequest, form_id:int, questionnaire_id: int 
         client = None
         clinician = None
         min_relationship = None
-        if not matching_form.anonymous:
+
+        # only store and process a questionnaire if it actually has answers
+        if not matching_form.anonymous and ((answer_ids and len(answer_ids) > 0) or (file_answers and len(file_answers) > 0)):
 
             # check if this is the initial questionnaire asking the unique ID
             # if yes: it will need to be handled differently 
@@ -136,9 +138,18 @@ def questionnaire_view(request: HttpRequest, form_id:int, questionnaire_id: int 
             ).first()
 
             # the question asking the ID will be question 29
-            unique_identifier = request.session['unique_identifier'] if user_unique_identifier_question is None else answers[str(user_unique_identifier_question.id)]
-            # the question asking the email of the provider will be question 30
-            selected_provider_string = request.session['clinician_email'] if unique_provider_question is None else answers[str(unique_provider_question.id)]
+            unique_identifier = None 
+            if user_unique_identifier_question:
+                unique_identifier = answers[str(user_unique_identifier_question.id)]
+            elif "unique_identifier" in request.session:
+                unique_identifier = request.session['unique_identifier']
+
+            selected_provider_string = "" 
+            if unique_provider_question:
+                selected_provider_string = answers[str(unique_provider_question.id)]
+            elif 'clinician_email' in request.session:
+                selected_provider_string = request.session['clinician_email']
+
             # get the smallest questionnaire in the form
             # relationships between forms and questionnaires are recorded in FormMembership
             selected_provider_option = None if unique_provider_question is None else AnswerOption.objects.filter(question_id=30 if unique_provider_question is None else unique_provider_question.id, id=int(selected_provider_string)).first()
@@ -165,9 +176,6 @@ def questionnaire_view(request: HttpRequest, form_id:int, questionnaire_id: int 
             if not client: # quit early if it doesnt exist
                 return render(request, 'initial_screening/client_does_not_exist.html')
 
-
-        # only store and process a questionnaire if it actually has answers
-        if (answer_ids and len(answer_ids) > 0) or (file_answers and len(file_answers) > 0):
 
             # store the QuestionnaireResponse
             # this will not contain any answers, but just the record that the user responded to the questionnaire.
@@ -209,7 +217,6 @@ def questionnaire_view(request: HttpRequest, form_id:int, questionnaire_id: int 
             for file_answer in file_answers:
                 question_id = int(file_answer)
                 this_file = uploaded_files.get(str(question_id))
-                print("this_file: ", this_file)
                 if this_file and this_file.name:
                     this_response = ResponseItem.objects.create(response=new_response,question_id=question_id,answer='answer_uploaded')
                     this_response.file.save(this_file.name,this_file)

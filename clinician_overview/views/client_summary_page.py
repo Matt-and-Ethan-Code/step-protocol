@@ -1,5 +1,3 @@
-from django.db.models.functions import Coalesce
-from django.db.models.manager import BaseManager
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, Http404
 from django.shortcuts import render
 from typing import Any, TypedDict, cast
@@ -16,11 +14,11 @@ from django.contrib.auth.models import User
 import clinician_overview.util.access as access
 from clinician_overview.util.score_questionnaire_response import score_questionnaire_response
 from initial_screening.decorators.clinician_decorator import clinician_required
-from initial_screening.models import QuestionnaireResponse, FormMembership, ResponseItem
-from step_solo.models import SoloResponse
+from initial_screening.models import QuestionnaireResponse, FormMembership, ResponseItem, Question
 import calendar
 from django.contrib.auth.decorators import login_required
 from clinician_overview.util.print import render_to_pdf
+from django.db.models import OuterRef, Subquery
 
 
 import clinician_overview.util.get_client_information as get_client_information
@@ -49,14 +47,11 @@ def print_client_summary(request: HttpRequest) -> HttpResponse:
       raise Http404("One or more questionnaire responses not found")
   clients:list[Client] = [by_id[i] for i in ids]  # preserve requested order
 
-  print("clients: ", clients)
-
   context = make_multi_client_context(clients)
-  print("context: ", context)
   wrapped_context = {"clients": context}
-  #response = render_to_pdf(request, 'clinician_overview/client_responses_table.html', context=wrapped_context, filename=f"{0+1}.pdf")
+  response = render_to_pdf(request, 'clinician_overview/client_print_summary.html', context=wrapped_context, filename=f"clients.pdf")
 
-  response = render(request, 'clinician_overview/client_print_summary.html', context=wrapped_context)
+  #response = render(request, 'clinician_overview/client_print_summary.html', context=wrapped_context)
   return response
 
 @clinician_required
@@ -267,6 +262,36 @@ def make_print_context(client: Client) -> dict[str, Any]:
         post_dass21_depression_text = post_dass21_score.depression_severity
         post_dass21_stress_text = post_dass21_score.stress_severity
 
+    feedback_form_questions = questions = (
+        Question.objects
+        .filter(question_block__questionnaire__formmembership__form_id=6)
+        .exclude(question_type__in=["info", "file"])
+        .exclude(is_provider_question=True)
+        .exclude(is_client_id_question=True)
+        .distinct()
+      )
+
+    latest_response = (
+        QuestionnaireResponse.objects
+        .filter(
+            form_id=6,
+            user_identifier=client,
+            questionnaire_id=OuterRef("response__questionnaire_id"),
+        )
+        .order_by("-submitted_at", "-id")
+        .values("id")[:1]
+    )
+
+    response_items = (
+        ResponseItem.objects
+        .filter(
+            response__form_id=6,
+            response__user_identifier=client,
+            question__in=feedback_form_questions,
+        )
+        .filter(response_id=Subquery(latest_response))
+        .select_related("question", "response")
+    )
 
     return {
         'client_id': client.client_id, 
@@ -295,7 +320,8 @@ def make_print_context(client: Client) -> dict[str, Any]:
         "post_anxiety_value": post_dass21_anxiety, 
         "post_anxiety_text": post_dass21_anxiety_text, 
         "post_stress_value": post_dass21_stress, 
-        "post_stress_text": post_dass21_stress_text
+        "post_stress_text": post_dass21_stress_text, 
+        "feedback_response_items": list(response_items)
       }
   except Client.DoesNotExist:
     return {
@@ -325,7 +351,8 @@ def make_print_context(client: Client) -> dict[str, Any]:
       "post_anxiety_value": "", 
       "post_anxiety_text": "", 
       "post_stress_value": "", 
-      "post_stress_text": ""
+      "post_stress_text": "", 
+      "feedback_response_items": []
     }
 
 
