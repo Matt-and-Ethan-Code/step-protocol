@@ -107,7 +107,18 @@
                                         rows="4" 
                                         cols="50"></textarea>
 
+                                {% elif question.question_type == 'clinician' %}
+                                    <select
+                                        required  class="input-field" 
+                                        name="{{question.id}}" 
+                                        id="question_{{question.id}}">
+                                        {% for provider in providers %}
+                                            <option value="{{ provider.user.email }}">{{ provider.first_name }} {{provider.last_name}}</option>
+                                        {% endfor %}
+                                    </select>    
+
                                 {% endif %}
+
                             </div>
                         {% endfor %}
 

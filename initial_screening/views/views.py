@@ -4,7 +4,6 @@ import clinician_overview.util.client as clientm
 from ..models import Form, Questionnaire,  QuestionnaireResponse, ResponseItem, AnswerOption, Question, FormMembership
 from ..intake_forms import QuestionnaireForm
 from django.contrib.auth.models import User
-from clinician_overview.scoring import DesTForm, Dass21Form, GSEForm, ItqForm, Pcl5Form, DesTResponse, DesTQuestion, Dass21Question, Dass21Response, Pcl5Question, Pcl5Response
 import clinician_overview.scoring as scoring
 from typing import Any, cast
 import random
@@ -16,8 +15,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.db.models import Max
 import json
-
-from initial_screening import models
+from provider_intake.models import Provider
 
 
 def notify_clinician(clinician:User):
@@ -253,10 +251,18 @@ def questionnaire_view(request: HttpRequest, form_id:int, questionnaire_id: int 
     # just render the questionnaire in the request
     form = QuestionnaireForm(questionnaire, request.POST or None)
 
+    providers = Provider.objects.filter(is_active=True)
+    print("providers: ", list(providers), providers[0].user.email, "full name: ", providers[0].first_name)
+
     max_relationship =     FormMembership.objects.filter(form_id=form_id).order_by('order').last()
     questionnaire_button_text = "Submit" if max_relationship and max_relationship.questionnaire.id == questionnaire_id else "Next"
     question_blocks_max_order = questionnaire.question_blocks.aggregate(max_order=Max('order'))['max_order']
-    return render(request, 'initial_screening/questionnaire.html', {'form': form, 'questionnaire': questionnaire, 'questionnaire_button_text': questionnaire_button_text, 'max_question_block': question_blocks_max_order})
+    return render(request, 'initial_screening/questionnaire.html', 
+                  {'form': form, 
+                   'questionnaire': questionnaire, 
+                   'questionnaire_button_text': questionnaire_button_text, 
+                   'max_question_block': question_blocks_max_order, 
+                   'providers': providers})
 
 # shown to the user after the last questionnaire in the form
 def testing_complete(request: HttpRequest):

@@ -37,3 +37,5 @@ class Provider(models.Model):
 
     country=models.CharField(max_length=200)
     message=models.TextField(blank=True)
+
+    is_active = models.BooleanField(default=False)
